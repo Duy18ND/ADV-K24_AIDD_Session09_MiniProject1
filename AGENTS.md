@@ -6,6 +6,7 @@
 - `node scripts/try.js borrow <mã sách> <mã bạn đọc>`: chạy thử lệnh mượn sách, không đổi dữ liệu thật.
 - `node scripts/try.js return <mã phiếu>`: chạy thử lệnh trả sách.
 - `node scripts/try.js overdue`: chạy thử lệnh liệt kê phiếu quá hạn.
+- `node scripts/try.js search <từ khóa>`: chạy thử lệnh tìm sách theo tên hoặc tác giả (không dấu, chữ thường).
 - `node src/app.js <lệnh> [tham số]`: chạy trực tiếp ứng dụng CLI (dùng `APP_DATA` và `TODAY` nếu đặt).
 
 ## Cấu trúc thư mục

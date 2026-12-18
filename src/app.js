@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả (không dấu)',
 ];
 
 function normalizeCode(raw) {
@@ -112,6 +113,32 @@ function cmdOverdue() {
   return { code: 0, lines };
 }
 
+function stripVietnamese(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+function cmdSearch(args) {
+  const rawKeyword = args.join(' ').trim();
+  if (!rawKeyword) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+  }
+  const keyword = stripVietnamese(rawKeyword);
+  const books = readData('books');
+  const loans = readData('loans');
+  const matched = books.filter(
+    book => stripVietnamese(book.name).includes(keyword) || stripVietnamese(book.author).includes(keyword)
+  );
+  if (!matched.length) {
+    return { code: 0, lines: ['Không tìm thấy sách phù hợp'] };
+  }
+  return { code: 0, lines: matched.map(book => formatBookLine(book, loans)) };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -120,6 +147,7 @@ function run(params) {
   if (command === 'borrow') return cmdBorrow(args);
   if (command === 'return') return cmdReturn(args);
   if (command === 'overdue') return cmdOverdue();
+  if (command === 'search') return cmdSearch(args);
   return { code: 1, errors: USAGE };
 }
 
