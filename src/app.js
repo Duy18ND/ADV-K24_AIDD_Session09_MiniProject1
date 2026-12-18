@@ -38,6 +38,21 @@ function nextLoanCode(loans) {
   return 'PM' + String(maxNum + 1).padStart(3, '0');
 }
 
+function validateBorrowRules(book, reader, loans, now) {
+  const activeLoans = loans.filter(loan => loan.reader === reader.code && loan.return_date === null);
+  const hasOverdue = activeLoans.some(loan => loan.due_date < now);
+  if (hasOverdue) {
+    return `${reader.code} có sách quá hạn, cần trả trước khi mượn`;
+  }
+  if (activeLoans.length >= 3) {
+    return `${reader.code} đang mượn 3 cuốn, không mượn thêm được`;
+  }
+  if (availableCopies(book, loans) <= 0) {
+    return `Sách ${book.code} đã hết bản`;
+  }
+  return null;
+}
+
 function cmdBorrow(args) {
   const rawBook = String(args[0] || '').trim();
   const rawReader = String(args[1] || '').trim();
@@ -53,6 +68,9 @@ function cmdBorrow(args) {
   if (!reader) return { code: 1, errors: [`Không có bạn đọc ${rawReader}`] };
 
   const now = today();
+  const ruleError = validateBorrowRules(book, reader, loans, now);
+  if (ruleError) return { code: 1, errors: [ruleError] };
+
   const dueDate = addDays(now, 14);
   const code = nextLoanCode(loans);
   loans.push({ code, book: book.code, reader: reader.code, borrow_date: now, due_date: dueDate, return_date: null });
