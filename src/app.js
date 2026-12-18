@@ -30,11 +30,42 @@ function cmdBooks() {
   return { code: 0, lines: books.map(book => formatBookLine(book, loans)) };
 }
 
+function nextLoanCode(loans) {
+  const maxNum = loans.reduce((max, loan) => {
+    const num = Number(String(loan.code || '').replace(/^PM/i, '')) || 0;
+    return num > max ? num : max;
+  }, 0);
+  return 'PM' + String(maxNum + 1).padStart(3, '0');
+}
+
+function cmdBorrow(args) {
+  const rawBook = String(args[0] || '').trim();
+  const rawReader = String(args[1] || '').trim();
+  if (!rawBook || !rawReader) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
+  }
+  const books = readData('books');
+  const readers = readData('readers');
+  const loans = readData('loans');
+  const book = books.find(b => b.code === normalizeCode(rawBook));
+  if (!book) return { code: 1, errors: [`Không có sách ${rawBook}`] };
+  const reader = readers.find(r => r.code === normalizeCode(rawReader));
+  if (!reader) return { code: 1, errors: [`Không có bạn đọc ${rawReader}`] };
+
+  const now = today();
+  const dueDate = addDays(now, 14);
+  const code = nextLoanCode(loans);
+  loans.push({ code, book: book.code, reader: reader.code, borrow_date: now, due_date: dueDate, return_date: null });
+  writeData('loans', loans);
+  return { code: 0, lines: [`Đã tạo phiếu ${code}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
   const [command, ...args] = params;
   if (command === 'books') return cmdBooks();
+  if (command === 'borrow') return cmdBorrow(args);
   return { code: 1, errors: USAGE };
 }
 
